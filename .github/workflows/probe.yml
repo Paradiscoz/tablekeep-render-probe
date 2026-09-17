@@ -18,13 +18,19 @@ name: Render probe
 # repository activity. When that happens the heartbeat stops receiving pings and
 # raises an alert; re-enable the workflow from the Actions tab.
 #
-# The heartbeat's period must match the schedule. Changing one without the other
-# makes the gaps read as outages.
+# The heartbeat's period must be at least as long as the gap between runs, or the
+# gaps read as outages. Running MORE often than the heartbeat expects is safe.
 
 on:
   schedule:
-    # :17, not :00: GitHub's scheduler is busiest on the hour, when runs are delayed.
-    - cron: "17 * * * *"
+    # Twice an hour, at :17 and :47, both clear of GitHub's busy :00. The heartbeat
+    # expects one ping an hour (1h period + 30m grace), so this is deliberately
+    # MORE often than it needs: GitHub drops scheduled runs under load, and on
+    # 2026-09-17 it skipped four hourly runs in a row (10:17 to 13:17), which
+    # opened a real "missed heartbeat" incident for 2h47m. Two chances an hour
+    # means one dropped run no longer leaves an hour unwatched. Extra pings can
+    # never cause an alert, and minutes are free on a public repository.
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
