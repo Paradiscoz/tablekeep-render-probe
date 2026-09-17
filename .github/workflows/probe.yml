@@ -1,0 +1,85 @@
+name: Render probe
+
+# Signs in to the live admin in a real browser every hour and reports to a
+# heartbeat. See probe.mjs for what counts as broken.
+#
+# This repository is public on purpose: GitHub Actions minutes on standard runners
+# are free and unlimited for public repositories, and a check that runs 24 times a
+# day should not spend a private repository's allowance.
+#
+# SECURITY, because the repository is public:
+#   - There is deliberately NO pull_request or pull_request_target trigger. Only
+#     the schedule and a manual dispatch (which needs write access) can run this,
+#     so nothing from a fork can ever run with the secrets.
+#   - Every credential and endpoint is a repository secret, masked in logs.
+#   - The token is read-only.
+#
+# GitHub disables scheduled workflows in a public repository after 60 days with no
+# repository activity. When that happens the heartbeat stops receiving pings and
+# raises an alert; re-enable the workflow from the Actions tab.
+#
+# The heartbeat's period must match the schedule. Changing one without the other
+# makes the gaps read as outages.
+
+on:
+  schedule:
+    # :17, not :00: GitHub's scheduler is busiest on the hour, when runs are delayed.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    # A hung browser gets killed; no ping is sent, so the heartbeat raises it.
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache the Playwright browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Install Chromium's system dependencies
+        run: npx playwright install-deps chromium
+
+      - name: Probe the live admin
+        env:
+          RBS_EMAIL: ${{ secrets.RBS_EMAIL }}
+          RBS_PASSWORD: ${{ secrets.RBS_PASSWORD }}
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PROBE_OUT: probe-out
+        run: node probe.mjs
+
+      # Failure screenshots show the logged-in demo admin, so they are kept only
+      # briefly. Artifacts on a public repository are visible to anyone.
+      - name: Keep the screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-probe-${{ github.run_id }}
+          path: probe-out
+          if-no-files-found: ignore
+          retention-days: 3

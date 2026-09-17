@@ -1,0 +1,12 @@
+{
+  "name": "tablekeep-render-probe",
+  "private": true,
+  "description": "Hourly check that the Tablekeep admin still renders after a real login.",
+  "type": "module",
+  "scripts": {
+    "probe": "node probe.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  }
+}
