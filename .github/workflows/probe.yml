@@ -30,6 +30,12 @@ on:
     # opened a real "missed heartbeat" incident for 2h47m. Two chances an hour
     # means one dropped run no longer leaves an hour unwatched. Extra pings can
     # never cause an alert, and minutes are free on a public repository.
+    #
+    # That was still not enough: GitHub started only about 8 of these 48 runs a
+    # day (2026-09-17..19). The real clock is now a Cloudflare Worker cron (see
+    # dispatcher/) that calls workflow_dispatch at these same minutes. This
+    # schedule stays as a backup; a duplicate run just queues behind the other
+    # (concurrency below) and pings twice, which is harmless.
     - cron: "17,47 * * * *"
   workflow_dispatch:
 

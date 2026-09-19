@@ -1,0 +1,12 @@
+name = "tablekeep-render-probe-dispatcher"
+main = "index.mjs"
+compatibility_date = "2026-09-01"
+
+# No public URL: this Worker only runs on its schedule.
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# Same minutes as the workflow's own schedule. Cloudflare cron triggers actually
+# fire on time; GitHub's did not (about 8 of 48 a day on 2026-09-17..19).
+crons = ["17,47 * * * *"]

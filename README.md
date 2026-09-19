@@ -20,6 +20,10 @@ GitHub Actions minutes on standard runners are [free and unlimited for public re
 
 Nothing sensitive is in the code. The login, the heartbeat URL and the API settings are **repository secrets**, masked in logs. The workflow has **no pull-request trigger**, so no one outside the repository can run it with those secrets.
 
+## What starts it
+
+GitHub's own schedule proved unreliable (it started about 8 of 48 runs a day), so a Cloudflare Worker in [`dispatcher/`](dispatcher/) triggers the workflow at :17 and :47 through `workflow_dispatch`. The workflow's schedule stays as a backup. The Worker needs one secret, `GH_TOKEN`: a fine-grained token for this repository only, with **Actions: read and write**. Deploy with `cd dispatcher && npx wrangler deploy`. When the token expires, dispatches fail, the heartbeat alerts, and `npx wrangler secret put GH_TOKEN` fixes it.
+
 ## Maintenance
 
 - **Every 60 days:** GitHub switches off scheduled workflows in a public repository that has had no activity for that long. When it happens, the heartbeat alerts. Re-enable the workflow under **Actions → Render probe**.
