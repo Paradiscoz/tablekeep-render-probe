@@ -50,7 +50,9 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     # A hung browser gets killed; no ping is sent, so the heartbeat raises it.
-    timeout-minutes: 8
+    # 12, not 8: probe.mjs now retries a failing profile once before giving up,
+    # so a genuine double failure on both profiles takes longer to report.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
 

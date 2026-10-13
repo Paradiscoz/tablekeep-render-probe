@@ -11,6 +11,12 @@
 //   - an uncaught page error was thrown.
 // Console errors are logged but not fatal: a routine 4xx is not a crash.
 //
+// A profile that fails gets one immediate retry, in a fresh context, before it
+// counts as broken: a one-off network blip (e.g. a `page.goto` timeout) gets a
+// second chance, but a real crash fails the same way twice and still reports at
+// once. This trades nothing for a genuine outage, since a persistent failure
+// fails the retry too.
+//
 // It reports to a heartbeat monitor: a success ping when healthy, a /fail ping when
 // broken (an incident opens immediately), and no ping at all if it never runs,
 // which the heartbeat's grace period turns into an alert. Silence is the alarm.
@@ -163,9 +169,14 @@ const browser = await pw.chromium.launch();
 const report = [];
 for (const key of wanted) {
   log(key, `probing ${BASE}`);
-  const failures = await probe(browser, key);
+  let failures = await probe(browser, key);
   if (failures.length) {
-    log(key, 'BROKEN:');
+    log(key, 'first attempt failed, retrying once:');
+    for (const f of failures) log(key, '  -', f);
+    failures = await probe(browser, key);
+  }
+  if (failures.length) {
+    log(key, 'BROKEN (after retry):');
     for (const f of failures) log(key, '  -', f);
     report.push(`${key}: ${failures.join('; ')}`);
   } else {

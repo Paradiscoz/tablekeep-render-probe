@@ -11,8 +11,13 @@ It reports to a heartbeat monitor:
 | Result | Heartbeat |
 |---|---|
 | Admin renders | success ping |
-| Admin broken | `/fail` ping: an incident opens immediately |
+| Admin broken (fails twice in a row) | `/fail` ping: an incident opens immediately |
 | Probe didn't run | no ping: the monitor alerts after its grace period |
+
+A profile that fails gets one immediate retry in a fresh browser context before it's
+reported broken. This filters one-off network blips (a single `page.goto` timeout)
+without costing a real outage any time: a genuine crash fails the retry too and still
+reports at once.
 
 ## Why the repository is public
 
