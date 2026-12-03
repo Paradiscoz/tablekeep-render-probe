@@ -31,7 +31,7 @@ GitHub's own schedule proved unreliable (it started about 8 of 48 runs a day), s
 
 ## Maintenance
 
-- **Every 60 days:** GitHub switches off scheduled workflows in a public repository that has had no activity for that long. When it happens, the heartbeat alerts. Re-enable the workflow under **Actions → Render probe**.
+- **Every 60 days:** GitHub switches off scheduled workflows in a public repository that has had no activity for that long. When it happens, the heartbeat alerts. Re-enable the workflow under **Actions → Render probe**. Any commit to the repository before then resets the count.
 - **Changing the schedule:** update the heartbeat's period to match, or the gaps between runs will look like outages.
 
 ## Secrets
